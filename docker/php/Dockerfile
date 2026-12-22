@@ -1,10 +1,13 @@
-FROM php:8.4-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # intl is needed for correct comparison and collation of Cyrillic strings,
-# pdo_mysql for the main database, bcmath is a dependency of some Laravel packages
+# pdo_mysql for the main database, bcmath is a dependency of some Laravel packages.
+# mbstring was bundled in the official image up to PHP 8.5; the 8.6 images leave it
+# out and Laravel cannot boot without it. OPcache is compiled into PHP since 8.5,
+# so it is no longer installed here (docker-php-ext-install opcache fails on 8.6).
 RUN apk add --no-cache \
         git curl unzip icu-dev oniguruma-dev libzip-dev nodejs npm \
-    && docker-php-ext-install pdo_mysql intl zip bcmath opcache \
+    && docker-php-ext-install pdo_mysql intl zip bcmath mbstring \
     && apk del --no-network .build-deps || true
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

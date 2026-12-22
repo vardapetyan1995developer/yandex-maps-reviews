@@ -29,17 +29,21 @@ COPY . .
 RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
 # --- Stage 3: runtime --------------------------------------------------------
-FROM php:8.4-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # pdo_pgsql because Render provides PostgreSQL; pdo_mysql is kept so the same
 # image can run against MySQL elsewhere. intl is required for correct collation
 # of Cyrillic text.
+# mbstring was bundled in the official image up to PHP 8.5; the 8.6 images leave it
+# out and Laravel cannot boot without it, so it is built here and its runtime
+# library (oniguruma) stays in the image. OPcache is compiled into PHP since 8.5,
+# so it is no longer installed (docker-php-ext-install opcache fails on 8.6).
 RUN apk add --no-cache \
         nginx supervisor gettext \
         icu-dev postgresql-dev oniguruma-dev libzip-dev \
-    && docker-php-ext-install pdo_mysql pdo_pgsql intl zip bcmath opcache \
+    && docker-php-ext-install pdo_mysql pdo_pgsql intl zip bcmath mbstring \
     && apk del icu-dev postgresql-dev oniguruma-dev libzip-dev \
-    && apk add --no-cache icu-libs libpq libzip
+    && apk add --no-cache icu-libs libpq libzip oniguruma
 
 RUN { \
         echo 'opcache.enable=1'; \
